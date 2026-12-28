@@ -91,7 +91,7 @@ let polling=false
 setInterval(async()=>{
  if(busy||polling||document.hidden||$('console').hidden||$('hostDialog').open||$('wizard').open)return
  polling=true
- try{const live=await api('status');if(!busy){const changed=state.active!==live.active||state.router!==live.router||String(state.running)!==String(live.running)||String(state.terminals)!==String(live.terminals);state=live;summary();if(changed&&p)renderPrograms()}}catch(e){txt('health','Connection lost')}finally{polling=false}
+ try{const live=await api('status');if(!busy){const changed=state.active!==live.active||state.router!==live.router||String(state.running)!==String(live.running)||String(state.terminals)!==String(live.terminals);state=live;summary();if(changed&&p)renderPrograms()}}catch(e){txt('health','This page lost contact with the companion.');$('detail').dataset.state='stale'}finally{polling=false}
 },3000)
 async function refresh(){
  state=await api('status')
@@ -106,8 +106,8 @@ async function refresh(){
  show('empty',!id);show('detail',!!id);if(!id)return
  const empty=!Object.keys(p.baseline).length
  for(const op of ['export','history','import'])$(op).closest('label,button').hidden=empty
- txt('title',p.profile);txt('crumb',p.profile);txt('droneLabel',p.drone);profileStatus();txt('links',p.links.map(describe).join(' → '));txt('count',Object.keys(p.baseline).length+' saved · '+(p.full?'full snapshot':p.managed.length?p.managed.length+' managed':'keep live values'))
- txt('appInfo',p.apps.join(', ')||'No programs assigned');txt('routes',p.program_error||(p.resolved_routes||p.routes).map(describe).join(', ')||'No destinations')
+ txt('title',p.profile);txt('droneLabel',p.drone);profileStatus();txt('count',Object.keys(p.baseline).length+' saved, '+(p.full?'full snapshot restored on activation':p.managed.length?p.managed.length+' managed on activation':'keep live values on activation'))
+ txt('appInfo',p.apps.join(', ')||'No programs assigned');$('routes').replaceChildren(...(p.program_error?[p.program_error]:(p.resolved_routes||p.routes).map(describe)).map(x=>make('li',x)));if(!$('routes').children.length)$('routes').append(make('li','No destinations'))
  renderPrograms();params()
 }
 function renderPrograms(){
@@ -122,7 +122,7 @@ function renderPrograms(){
    await refresh()
    if(!running)await openTerminal(app)
   }))
-  if(state.terminals.includes(app))control(row,'Terminal · '+app,()=>task(()=>openTerminal(app)))
+  if(state.terminals.includes(app))control(row,'Open terminal',()=>task(()=>openTerminal(app))).setAttribute('aria-label','Open terminal for '+app)
  }
 }
 function params(){parameterRows()}

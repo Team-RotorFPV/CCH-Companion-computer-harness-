@@ -16,3 +16,8 @@ libraries/SITL, and creates the compressed guide and read-only list.
 @xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0
 https://github.com/xtermjs/xterm.js
 MIT license. See xterm-LICENSE and addon-fit-LICENSE.
+
+B612 regular and bold, Copyright 2012 The B612 Project Authors
+https://github.com/polarsys/b612
+SIL Open Font License 1.1. See b612-LICENSE.
+Subset to the characters the page uses and converted to WOFF2.

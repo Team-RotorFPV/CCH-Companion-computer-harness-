@@ -42,9 +42,9 @@ function reorder(list,item,label){
 function describe(s){
  if(!s)return 'Stopped'
  const [mode,address,port]=s.split(':')
- if(mode==='listen')return 'TCP server · port '+address
- if(s.startsWith('/dev/'))return (mode.includes('ttyAMA')?'UART':'Serial')+' · '+mode.split('/').pop()+' · '+address+' baud'
- return mode.toUpperCase()+' · '+address+' · port '+port
+ if(mode==='listen')return 'TCP server on port '+address
+ if(s.startsWith('/dev/'))return (mode.includes('ttyAMA')?'UART ':'Serial ')+mode.split('/').pop()+' at '+address+' baud'
+ return mode.toUpperCase()+' '+address+':'+port
 }
 function endpoint(out=false,value=''){
  const list=$(out?'destinations':'connections'),row=make('div','','box')

@@ -1,44 +1,41 @@
 <div id="console" hidden>
-<div class="mobilebar"><button id="drawer" class="subtle" aria-label="Show sidebar">☰</button><strong>Rotor</strong><button data-op="new" class="subtle">+ New</button></div>
-<button id="scrim" aria-label="Hide sidebar"></button>
+<div class="mobilebar"><button id="drawer" class="subtle" aria-label="Show profiles and tools"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 8h16M4 16h16"/></svg></button><strong>Rotor</strong><button data-op="new" class="subtle">New</button></div>
+<button id="scrim" aria-label="Hide profiles and tools"></button>
 <aside id="nav">
 <div class="brand"><span class="mark"></span>Rotor</div>
-<button class="add" data-op="new">+ New profile</button>
 <nav><h3>Profiles</h3><div id="list"></div>
+<button class="add" data-op="new">New profile</button>
 <h3>Companion</h3>
-<button data-op="inventory" data-icon="chip">Device information</button>
-<button id="manage" data-icon="wifi">Network & UART</button>
-<button data-host="logs" data-icon="logs">Service logs</button>
+<button data-op="inventory">Device information</button>
+<button id="manage">Network & UART</button>
+<button data-host="logs">Service logs</button>
 <h3>After reboot</h3><select aria-label="After reboot" id="boot"><option value="manual">Wait for selection</option><option value="resume">Resume last profile</option></select></nav>
-<div class="account"><span class="dot"></span><strong id="host"></strong><button id="logout" class="subtle push" hidden>Sign out</button></div>
+<div class="account"><strong id="host"></strong><button id="logout" class="subtle push" hidden>Sign out</button></div>
 </aside>
 <div class="content">
-<div class="toolbar"><div class="crumbs"><span class="muted">Profiles</span><span class="chev">/</span><b id="crumb">Overview</b></div><button data-op="refresh" class="push subtle" data-icon="refresh">Refresh</button></div>
-<div class="workspace">
+<div class="notices">
 <p id="warn" role="status"></p>
-<div id="recovery" class="box" hidden><b>Interrupted upload</b><p id="recoveryText"></p><div class="row"><button id="retryUpload">Review remaining changes</button><button id="undoUpload">Review undo</button></div></div>
-<div class="out"><div id="output" hidden></div><button id="closeOutput" type="button" class="subtle" aria-label="Dismiss output">✕</button></div>
-<section id="empty"><span class="mark"></span><h1>Set up your first profile</h1><p>Connect your drone, choose the settings to restore and select your programs.</p><button class="primary" data-op="new">Create profile</button></section>
+<div id="recovery" hidden><b>Interrupted upload</b><p id="recoveryText"></p><div class="row"><button id="retryUpload">Review remaining changes</button><button id="undoUpload">Review undo</button></div></div>
+<div class="out"><div id="output" hidden></div><button id="closeOutput" type="button" class="subtle" aria-label="Dismiss result"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+<section id="empty" class="stage"><h1>Set up your first profile</h1><p>Connect your drone, choose the settings to restore and select your programs.</p><div class="row"><button class="primary" data-op="new">Create profile</button></div></section>
 <div id="detail" hidden>
-<div class="strip">
-<div><small>Live profile</small><strong id="active"></strong></div><div><small>Live link</small><strong id="router"></strong></div><div><small>Running</small><strong id="running"></strong></div></div>
-<section class="hero">
-<div class="heroText"><div class="status" id="stateLabel"></div><h1><span id="title"></span><span class="sep">/</span><span id="droneLabel"></span></h1><p id="health"></p></div>
-<div class="row actions"><button data-op="activate" class="primary">Review & activate</button><button class="primary" data-op="resume">Resume</button><button data-op="stop" class="danger">Stop services</button><button data-op="configure" data-icon="sliders">Configure</button></div>
+<section class="stage">
+<h1 id="title"></h1>
+<p class="on">on <span id="droneLabel"></span></p>
+<p class="state"><span id="stateLabel"></span></p>
+<p id="health"></p>
+<div class="row actions"><button data-op="activate" class="primary">Review & activate</button><button class="primary" data-op="resume">Resume</button><button data-op="stop" class="danger">Stop services</button><button data-op="configure">Configure</button><button data-op="refresh" class="subtle">Refresh</button></div>
+<p class="elsewhere" id="elsewhere">Live now is <span id="active"></span> over <span id="router"></span>, running <span id="running"></span>.</p>
 </section>
-<div class="grid">
-<section class="group fc"><h3>Flight controller</h3>
-<div class="item"><div class="grow"><b>Connections</b><small id="links"></small></div>
-<div class="row"><button data-op="test">Test connection</button><button data-op="fallback">Switch link</button></div></div>
-<div class="item"><div class="grow"><b>Parameters</b><small id="count"></small></div>
-<div class="row"><button data-op="capture">Capture defaults</button><button data-op="diff">Compare live</button></div></div>
+<section class="path">
+<div class="node"><h2>Flight controller</h2><ul id="links"></ul><div class="row"><button data-op="test">Test connection</button><button data-op="fallback">Switch link</button></div></div>
+<div class="node"><h2>Programs</h2><p id="appInfo"></p><div id="apps"></div></div>
+<div class="node"><h2>Telemetry goes to</h2><ul id="routes"></ul></div>
+</section>
+<section class="sheet"><div class="sheetHead"><div class="grow"><h2>Parameters</h2><p id="count"></p></div><div class="row"><button data-op="capture">Capture defaults</button><button data-op="diff">Compare live</button></div></div>
 <details class="expand"><summary>Browse and edit saved values</summary><div class="filters"><input type="search" placeholder="Search names, help or options" aria-label="Search settings" id="filter"><select id="paramType" aria-label="Show settings"><option value="all">All settings</option><option value="managed">Managed only</option><option value="options">Dropdowns</option><option value="flags">Checkboxes</option></select></div><small id="paramStats"></small><div id="params"></div><button id="more">Show more</button></details>
 <details class="expand"><summary>Backups and file transfer</summary><div class="row"><button data-op="restore">Reapply defaults</button><button id="history">Saved backups</button><button id="export">Export .param</button><label class="file">Import .param<input type="file" id="import" accept=".param,.txt"></label></div></details>
 </section>
-<section class="group"><h3>Companion computer</h3>
-<div class="item"><div class="grow"><b>Programs</b><small id="appInfo"></small></div><div class="row" id="apps"></div></div>
-<div class="item"><div class="grow"><b>MAVLink routing</b><small id="routes"></small></div></div>
-</section>
 </div>
-</div>
-</div></div></div>
+</div></div>

@@ -102,22 +102,37 @@ fn main() -> Result<()> {
                 continue;
             }
             let asset = match req.url() {
-                "/terminal/xterm.js" => {
-                    Some(("application/javascript", include_str!("vendor/xterm.js")))
-                }
+                "/terminal/xterm.js" => Some((
+                    "application/javascript",
+                    &include_bytes!("vendor/xterm.js")[..],
+                )),
                 "/terminal/fit.js" => Some((
                     "application/javascript",
-                    include_str!("vendor/addon-fit.js"),
+                    &include_bytes!("vendor/addon-fit.js")[..],
                 )),
-                "/terminal/xterm.css" => Some(("text/css", include_str!("vendor/xterm.css"))),
+                "/font/regular.woff2" => Some((
+                    "font/woff2",
+                    &include_bytes!("vendor/b612-regular.woff2")[..],
+                )),
+                "/font/bold.woff2" => {
+                    Some(("font/woff2", &include_bytes!("vendor/b612-bold.woff2")[..]))
+                }
+                "/terminal/xterm.css" => {
+                    Some(("text/css", &include_bytes!("vendor/xterm.css")[..]))
+                }
                 _ => None,
             };
             if let Some((mime, content)) = asset
                 && req.method() == &tiny_http::Method::Get
                 && !fs::exists("dashboard.disabled")?
             {
-                let mut response = tiny_http::Response::from_data(content.as_bytes().to_vec());
+                let mut response = tiny_http::Response::from_data(content.to_vec());
                 response.add_header(tiny_http::Header::from_bytes("Content-Type", mime).unwrap());
+                if mime == "font/woff2" {
+                    response.add_header(
+                        tiny_http::Header::from_bytes("Cache-Control", "max-age=31536000").unwrap(),
+                    );
+                }
                 let _ = req.respond(response);
                 continue;
             }
