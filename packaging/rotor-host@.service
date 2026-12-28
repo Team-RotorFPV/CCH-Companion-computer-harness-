@@ -1,0 +1,10 @@
+[Unit]
+Description=Rotor host operation
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/rotor/host.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+PrivateTmp=yes
+TimeoutStartSec=90

@@ -1,0 +1,6 @@
+{
+  "directory":"/var/lib/rotor",
+  "command":["/bin/sleep","300"],
+  "automatic":false,
+  "routes":["udp:127.0.0.1:14552"]
+}

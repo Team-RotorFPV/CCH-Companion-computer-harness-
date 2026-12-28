@@ -1,0 +1,31 @@
+#!/bin/bash
+set -eu
+case "${1:-status}" in
+ status) ip -br address; nmcli device status;;
+ https)
+ [[ $EUID == 0 && ${2:-} =~ ^[a-zA-Z0-9.-]+$ ]] || { echo 'Use sudo rotor-host https DEVICE.local'; exit 2; }
+ runuser -u rotor-svc -- bash -eu -c '
+   cd /var/lib/rotor
+   umask 077
+   if [[ ! -f https.key ]]; then
+    openssl req -x509 -newkey rsa:3072 -nodes -keyout https.key -out https.crt -days 365 -subj "/CN=$1" -addext "subjectAltName=DNS:$1"
+   fi
+   openssl x509 -in https.crt -noout -sha256 -fingerprint
+   echo 0.0.0.0:8743 > https.addr
+ ' bash "$2"
+ echo 'Restart rotor on the bench to enable the listener.'
+ ;;
+ allow)
+ test "$EUID" = 0 || { echo "Use sudo rotor-host allow FILE.json";exit 2; }
+ /usr/bin/python3 -I - "$2" <<'PY'
+import json,re,sys,pathlib
+p=json.load(open(sys.argv[1]))
+if not all(re.fullmatch('[a-zA-Z0-9_.-]+',n) for n in p['interfaces']) or not set(p.get('flight',[]))<=set(p['interfaces']):
+    sys.exit('Check interface names and flight subset')
+d=pathlib.Path('/etc/rotor')
+d.mkdir(exist_ok=True,mode=0o700)
+(d/'allowed.json').write_text(json.dumps(p))
+PY
+ ;;
+ *) echo 'Usage: rotor-host status | sudo rotor-host allow FILE.json';exit 2;;
+esac

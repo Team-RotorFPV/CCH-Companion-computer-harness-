@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Rotor management connectivity
+[Timer]
+OnBootSec=60s
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

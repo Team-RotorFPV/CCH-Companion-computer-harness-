@@ -1,0 +1,21 @@
+[Unit]
+Description=Rotor companion manager
+After=network-online.target rotor-host.socket
+Wants=network-online.target
+
+[Service]
+User=rotor-svc
+SupplementaryGroups=dialout
+StateDirectory=rotor
+StateDirectoryMode=0700
+ExecStart=/usr/bin/rotor daemon
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0077
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

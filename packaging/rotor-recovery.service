@@ -1,0 +1,9 @@
+[Unit]
+Description=Reconnect an approved management network
+ConditionPathExists=/etc/rotor/recovery.json
+After=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/rotor/host.py recover
+NoNewPrivileges=yes
+TimeoutStartSec=150

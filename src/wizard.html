@@ -1,0 +1,51 @@
+<dialog id="wizard" aria-labelledby="heading"><form id="editor" novalidate>
+<div class="row"><div class="tag" id="step"></div><button type="button" class="push" id="cancel">Cancel</button></div>
+<div class="steps" id="track"></div><h2 id="heading"></h2>
+<div class="page">
+<label>Profile<select id="profileChoice"></select></label>
+<label id="profileName">New profile name<input name="profile" placeholder="AADC" maxlength="64" required pattern="[A-Za-z0-9_.\-]+"></label>
+<label>Drone<select id="droneChoice"></select></label>
+<label id="droneName">New drone name<input name="drone" placeholder="Bablu" maxlength="64" required pattern="[A-Za-z0-9_.\-]+"></label>
+<p class="muted">Choose the same drone for competitions that use the same flight controller.</p>
+<div id="sharing"><label>Share settings with<select name="parent" id="parent"></select></label>
+<div id="shares" class="checks"></div></div>
+</div>
+<div class="page">
+<div id="deviceHint" class="muted"></div>
+<div id="linkFields"><p class="muted">Rotor tries these connections in order. Use Move up or Move down to change priority.</p>
+<div id="connections"></div><button type="button" id="backup">+ Add backup link</button></div>
+<label id="networkField">Flight controller network<select id="network"></select></label>
+<div class="row"><button id="probe" type="button">Test each link</button><button id="scan" type="button">Scan devices</button></div>
+<div id="probeResult" role="status"></div>
+<details><summary>Connection settings</summary>
+<div class="pair"><label>System ID<input id="sys" type="number" min="1" max="255" required></label>
+<label>On signal loss<select id="failover"><option value="ground">Switch when disarmed</option><option value="manual">Manual only</option><option value="always">Switch even when armed</option></select></label></div>
+<div class="pair"><label>Loss timeout (seconds)<input type="number" id="loss_seconds" min="2" max="60" required></label><label>Retry delay (seconds)<input type="number" id="retry_seconds" min="3" max="300" required></label></div>
+<label><input type="checkbox" id="signed">Require signed MAVLink 2</label></details>
+</div>
+<div class="page">
+<div class="box" id="readBox"><b>Read controller defaults</b><p>Test the selected connection and download current values. This won’t write to the aircraft.</p>
+<button id="discover" type="button">Connect & read parameters</button><p id="readState" role="status"></p></div>
+<label>When switching to this profile<select id="policy"><option value="">Choose what to restore…</option><option value="none">Keep all live values</option><option value="pick">Restore selected parameters</option><option value="all">Restore all changed values after review</option></select></label>
+<div id="picker"><div class="pair"><label>Category<select id="group"></select></label><label>Find a setting<input type="search" id="query" placeholder="Search e.g. return altitude"></label></div>
+<div class="row"><b id="picked"></b><label><input type="checkbox" id="selectedOnly">Selected only</label></div>
+<div id="choices"></div><button type="button" id="moreChoices">More settings</button></div>
+<p class="muted" id="policyHint"></p>
+</div>
+<div class="page">
+<div id="appFields"><h3>Installed programs</h3><p class="muted">Select programs in launch order. Their telemetry routes are added automatically.</p><div id="programs"></div></div>
+<div id="routeFields"><hr><h3>Additional destinations</h3><p class="muted">Optional. Add a ground station or another device.</p><div id="destinations"></div><button id="addRoute" type="button">+ Add destination</button></div>
+</div>
+<div class="page"><div id="recap"></div><p class="muted">Saving does not start programs or change the aircraft. Use Review & activate when ready.</p></div>
+<div id="wizardError" role="alert"></div>
+<div class="row foot"><button type="button" id="back">Back</button><button class="push primary" id="next">Next</button></div>
+</form></dialog>
+<dialog id="valueDialog" aria-labelledby="valueTitle"><form id="valueForm">
+<div class="tag" id="valueName"></div><h2 id="valueTitle"></h2><p id="valueHelp"></p>
+<small id="limits"></small>
+<label id="enumLabel">Choose a value<select id="enumValue"></select></label>
+<label id="numLabel">Value<input type="number" id="numeric" required></label>
+<div id="flags"></div>
+<label id="manageLabel"><input type="checkbox" id="manageValue">Restore on activation</label>
+<p class="muted" id="valueNote"></p><p role="alert" id="valueError"></p>
+<div class="row foot"><button type="button" id="dismiss">Cancel</button><button id="saveValue" class="primary push">Save default</button></div></form></dialog>

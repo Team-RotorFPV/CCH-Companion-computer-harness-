@@ -1,0 +1,6 @@
+#!/bin/bash
+args=()
+for flag in "$@"; do
+ if [[ "$flag" != --target=* ]]; then args+=("$flag"); fi
+done
+exec "${ZIG:-zig}" cc -target aarch64-linux-musl "${args[@]}"

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Rotor | Companion console</title>
+<style>%%style%%</style>
+<main>
+<section id="login" hidden><span class="mark"></span><h2 id="loginTitle">Sign in to Rotor</h2><p class="muted" id="hint"></p><form id="auth"><label>Password<input id="password" type="password" autocomplete="current-password" required></label><label id="repeat" hidden>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password"></label><button class="primary">Sign in</button></form></section>
+%%console%%
+<div id="msg" role="status"></div>
+%%wizard%%
+<dialog id="terminalDialog" aria-labelledby="terminalTitle">
+<div class="row"><h2 id="terminalTitle"></h2><button id="terminalClose" class="push">Close</button></div>
+<small id="terminalState" role="status"></small>
+<div id="screen"></div>
+<div class="row"><button id="terminalInterrupt">Ctrl+C</button><button id="terminalTab">Tab</button><button id="terminalEnter">Enter</button><button class="push" id="terminalClear">Clear view</button></div>
+</dialog>
+<dialog id="ask"><h2 id="askTitle">Confirm change</h2><p id="askText"></p><div class="row foot"><button id="askCancel">Cancel</button><button class="primary push" id="askOK">Continue</button></div></dialog>
+<dialog id="review"><h2>Review controller changes</h2><p id="reviewInfo"></p><pre id="delta"></pre><p id="reviewNote">Activation starts automatic programs. A failed write may leave partial changes.</p><div class="row foot"><button id="decline">Cancel</button><button id="approve" class="primary push">Apply and activate</button></div></dialog>
+<dialog id="hostDialog"><div class="row"><h2>Companion setup</h2><button class="push" id="closeHost">Close</button></div>
+<small>Use the local administrator policy to approve interfaces first. Stop running services before applying changes.</small>
+<div class="row"><button data-host="status">Network status</button><div id="pendingActions" class="row" hidden><button data-host="confirm" class="primary">Keep changes</button><button data-host="cancel">Roll back</button></div></div>
+<pre id="hostResult">Changes roll back in 90 seconds unless confirmed.</pre>
+<details><summary>Configure a network</summary><form id="net">
+<div class="pair"><label>Name<input name="name" required></label><label>Interface<select name="dev" required></select></label></div>
+<label>Mode<select name="mode"><option value="static">Static Ethernet</option><option value="dhcp">DHCP client</option><option value="shared">Shared Ethernet and DHCP</option><option value="wifi">Wi-Fi client</option><option value="hotspot">Wi-Fi hotspot</option></select></label>
+<div id="addressFields"></div>
+<div id="wifiFields" class="pair" hidden><label>Wi-Fi name<input name="ssid" required></label><label>Wi-Fi password<input type="password" name="password" minlength="8" autocomplete="new-password" required></label></div>
+<label id="fcField"><input type="checkbox" name="flight">Dedicated flight controller Ethernet</label>
+<label id="defaultField"><input type="checkbox" name="default_route">Allow a default route</label>
+<details><summary>Advanced addressing</summary>
+<div class="pair"><label>Gateway<input name="gateway" inputmode="decimal"></label><label>Metric<input type="number" name="metric" placeholder="600"></label></div>
+<div id="dnsRows"></div><button id="addDns" type="button">+ DNS server</button>
+<div id="staticRoutes"></div><button id="addStatic" type="button">+ Static route</button></details>
+<button class="primary">Stage for 90 seconds</button></form></details>
+<details><summary>Automatic Wi-Fi recovery</summary><div id="order"></div><button id="addWifi">+ Add Wi-Fi network</button><label>Fallback hotspot<select id="hotspot"></select></label><button data-host="recovery">Save order</button></details>
+<details><summary>Raspberry Pi UART</summary><label>UART number<select id="port"></select></label><label><input type="checkbox" id="release">Release matching serial console</label>
+<button data-host="uart-plan">Inspect wiring and conflicts</button> <button data-host="uart-apply">Apply boot settings</button></details>
+</dialog></main>
+<script>
+const $=id=>document.getElementById(id), txt=(id,s)=>{const e=$(id);s=s==null?'':String(s);if(e.firstElementChild||e.textContent!==s)e.textContent=s;return s}, show=(id,b)=>{const e=$(id);if(e.hidden===!!b)e.hidden=!b}
+let setup=false,id='',state,p,page=0,editing=false,limit=100,busy=false
+async function api(op,extra={}){
+ const stage={probe:'Checking each connection…',discover:'Connecting and downloading settings…',prepare:'Stopping services and comparing settings…',test:'Verifying controller identity…',diff:'Reading and comparing settings…',undo_diff:'Checking previous values…',undo:'Restoring and verifying previous values…',activate:'Verifying, applying changes and starting programs…',restore:'Restoring and verifying defaults…',capture:'Saving controller settings…',fallback:'Verifying backup link…',resume:'Reconnecting and starting programs…',stop:'Stopping programs and router…'}
+ if(busy&&stage[op])txt('msg',stage[op])
+ const res=await fetch('/api',{method:'POST',headers:{'X-Rotor':'dashboard'},body:JSON.stringify({op,id,...extra})})
+ if(res.status===403){location.reload();throw Error('Sign in again.')}if(!res.ok)throw Error('Request failed.')
+ const data=await res.json();if(data.error)throw Error(data.error);return data
+}
+function ask(message,action='Continue'){
+ return new Promise(resolve=>{
+  const d=$('ask')
+  txt('askText',message);txt('askOK',action)
+  d.returnValue='';d.onclose=()=>resolve(d.returnValue==='yes')
+  $('askOK').disabled=$('askCancel').disabled=false
+  $('askOK').onclick=()=>d.close('yes');$('askCancel').onclick=()=>d.close('no')
+  d.showModal();$('askCancel').focus()
+ })
+}
+function describeChanges(changes){return Object.entries(changes).map(([key,v])=>key+'   '+labelValue(parameterDocs[key],v[0])+' → '+labelValue(parameterDocs[key],v[1])+(parameterDocs[key]?.RebootRequired==='True'?' · reboot required':'')).join('\n')}
+function review(changes,undo=false){
+ return new Promise(resolve=>{
+ const rows=Object.entries(changes)
+ txt('reviewInfo',id+' · '+rows.length+' changes · live → '+(undo?'before upload':'saved'))
+ txt('approve',undo?'Undo upload':'Apply and activate')
+ const reboot=rows.filter(([key])=>parameterDocs[key]?.RebootRequired==='True').map(([key])=>key)
+ txt('reviewNote',(undo?'Undo leaves services stopped and disables boot resume.':(p.full?'All writable changes':p.managed.length?p.managed.length+' selected settings':'Keep live values')+' · Automatic programs start after verification.')+(reboot.length?' Reboot the controller manually before relying on '+reboot.join(', ')+'.':''))
+ txt('delta',describeChanges(changes)||'No parameter writes required')
+ const d=$('review')
+ d.onclose=()=>resolve(d.returnValue==='apply')
+ $('approve').disabled=$('decline').disabled=false
+ $('approve').onclick=()=>d.close('apply');$('decline').onclick=()=>d.close('cancel')
+ d.returnValue='';d.showModal()
+ })
+}
+async function task(fn){
+ if(busy)return;busy=true;$('console').inert=true;$('import').disabled=true;txt('msg','Working…');document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{const result=await fn();txt('msg','');if(result){txt('output',present(result));show('output',true);$('output').scrollIntoView({block:'nearest'})}}
+ catch(e){if($('hostDialog').open)txt('hostResult',e.message);else if($('wizard').open){txt('wizardError',e.message);$('wizardError').scrollIntoView({block:'nearest'})}else {if(state)await refresh().catch(()=>{});txt('msg',e.message)}}
+ finally{busy=false;$('console').inert=false;$('import').disabled=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+function button(root,label,fn,cls=''){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.onclick=()=>task(fn);$(root).append(b)
+}
+function summary(){
+ txt('active',state.active||'None');txt('router',describe(state.router));txt('running',state.running.join(', ')||'None')
+ profileStatus()
+ show('recovery',!!state.pending);show('retryUpload',!state.rollback_started);show('undoUpload',state.can_undo)
+ txt('recoveryText',state.pending+' · '+(state.rollback_started?'Undo interrupted. Review the remaining values.':'Programs are stopped. Compare the remaining changes or restore the values recorded before this upload.'))
+ txt('warn',state.pending?'Incomplete switch to '+state.pending+'. Review the live comparison before retrying.':state.notice)
+}
+let polling=false
+setInterval(async()=>{
+ if(busy||polling||document.hidden||$('console').hidden||$('hostDialog').open||$('wizard').open)return
+ polling=true
+ try{const live=await api('status');if(!busy){const changed=state.active!==live.active||state.router!==live.router||String(state.running)!==String(live.running)||String(state.terminals)!==String(live.terminals);state=live;summary();if(changed&&p)renderPrograms()}}catch(e){txt('health','Connection lost')}finally{polling=false}
+},3000)
+async function refresh(){
+ state=await api('status')
+ if(!id)id=state.pending||state.active||state.profiles[0]?.id||''
+ if(id){p=await api('show');parameterDocs=await metadata(state.drones[p.drone],p.baseline)}
+ show('login',false);show('logout',true);show('console',true);txt('host',state.host);summary()
+ $('boot').value=state.resume?'resume':'manual';txt('list','')
+ for(const x of state.profiles){
+ const [name,drone]=x.id.split('/');button('list','',()=>{id=x.id;$('filter').value='';$('paramType').value='all';limit=100;show('output',false);return refresh()},'profile '+(id===x.id?'chosen':''))
+ const label=make('span',name);label.append(make('small',drone));$('list').lastChild.append(label)
+ }
+ show('empty',!id);show('detail',!!id);if(!id)return
+ const empty=!Object.keys(p.baseline).length
+ for(const op of ['export','history','import'])$(op).closest('label,button').hidden=empty
+ txt('title',p.profile);txt('crumb',p.profile);txt('droneLabel',p.drone);profileStatus();txt('links',p.links.map(describe).join(' → '));txt('count',Object.keys(p.baseline).length+' saved · '+(p.full?'full snapshot':p.managed.length?p.managed.length+' managed':'keep live values'))
+ txt('appInfo',p.apps.join(', ')||'No programs assigned');txt('routes',p.program_error||(p.resolved_routes||p.routes).map(describe).join(', ')||'No destinations')
+ renderPrograms();params()
+}
+function renderPrograms(){
+ txt('apps','')
+ if(state.active!==id)return
+ for(const app of p.apps){
+  const row=make('div','','row')
+  $('apps').append(row)
+  const running=state.running.includes(app)
+  if(state.router)control(row,(running?'Stop ':'Start ')+app,()=>task(async()=>{
+   await api(running?'halt':'start',{app})
+   await refresh()
+   if(!running)await openTerminal(app)
+  }))
+  if(state.terminals.includes(app))control(row,'Terminal · '+app,()=>task(()=>openTerminal(app)))
+ }
+}
+function params(){parameterRows()}
+$('filter').oninput=()=>{limit=100;params()}
+$('more').onclick=()=>{limit+=100;params()}
+$('history').onclick=()=>task(async()=>{
+ const {files}=await api('backups');txt('output','');show('output',true)
+ if(!files.length)txt('output','No backups yet')
+ for(const file of files){
+ const stamp=Number(file.split('@')[1].split('.')[0])/1e6
+ button('output','Restore saved values · '+new Date(stamp).toLocaleString(),async()=>{
+ if(!await ask('Replace saved values from this backup? No controller writes.'))return
+ await api('revert',{file});await refresh();show('output',false)
+ })
+ }
+ $('output').scrollIntoView({block:'nearest'})
+})
+async function access(path,body){
+ const res=await fetch(path,{method:body?'POST':'GET',headers:{'X-Rotor':'dashboard','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ const result=await res.json()
+ if(result.error)throw Error(result.error)
+ return result
+}
+$('auth').onsubmit=e=>{
+ e.preventDefault()
+ task(async()=>{
+  const password=$('password').value
+  if(setup&&password!==$('confirmPassword').value)throw Error('Passwords do not match.')
+  $('auth').reset()
+  await access(setup?'/setup':'/login',{password})
+  await refresh()
+ })
+}
+$('logout').onclick=()=>task(async()=>{await access('/logout',{});location.reload()})
+task(async()=>{
+ const session=await access('/session')
+ if(session.authenticated)return refresh()
+ setup=session.setup
+ show('login',true)
+ if(setup&&!session.local){show('auth',false);txt('hint','Create your password on the local dashboard first.');return}
+ if(setup){
+  txt('loginTitle','Create your Rotor password')
+  txt('hint','Use at least 8 characters. Use this password to open the dashboard.')
+  $('password').autocomplete='new-password';$('password').minLength=8
+  show('repeat',true);$('confirmPassword').required=true
+  $('auth').querySelector('button').textContent='Set password'
+ }
+ $('password').focus()
+})
+$('boot').onchange=()=>task(async()=>{await api('boot',{resume:$('boot').value==='resume'});await refresh()})
+%%script%%
+%%parameters%%
+%%view%%
+for(const b of document.querySelectorAll('[data-op]'))b.onclick=()=>task(async()=>{
+ const op=b.dataset.op;show('output',false)
+ if(op==='refresh'){await refresh();return {message:'Profile and connection status refreshed.'}}
+ if(op==='inventory')return api('inventory')
+ if(op==='configure'&&state.router&&state.active===id){
+ if(!await ask('Stop the running programs and router to edit this profile? Resume after saving.'))return
+ await api('stop');await refresh()
+ }
+ if(op==='configure'||op==='new')return openWizard(op==='configure')
+ let extra={}
+ if(['test','capture','diff'].includes(op)&&state.router&&state.active!==id){
+ const active=await api('show',{id:state.active})
+ if(active.drone!==p.drone||active.sys!==p.sys||active.signed!==p.signed||active.network!==p.network||!p.links.includes(state.router)){
+ if(!await ask('Stop '+state.active+' to open a different connection?','Stop and continue'))return
+ await api('stop');await refresh()
+ }
+ }
+ if(op==='capture'){
+ const r=await api('test');if(!await ask('Replace saved defaults for '+id+' with the current values from '+describe(r.via)+'?'))return;extra.uid=r.uid
+ }
+ if(op==='restore'||op==='activate'){
+ if(op==='activate'&&state.active===id&&!state.pending)return {message:'Already selected. Use Resume if stopped.'}
+ let prepare=op==='activate'&&state.router&&state.active!==id
+ if(prepare&&!await ask('Stop services for '+state.active+' before comparing? They will stay stopped if you cancel.'))return
+ extra.changes=await api(prepare?'prepare':'diff')
+ if(prepare)await refresh()
+ if(!await review(extra.changes))return
+ }
+ if(op==='fallback'&&!await ask('Switch to the next verified connection?'))return
+ if(op==='stop'&&!await ask('Stop programs and routing for '+state.active+'?','Stop services'))return
+ const result=await api(op,extra);await refresh();return op==='diff'?{message:describeChanges(result)||'All selected settings match the controller.'}:result
+})
+$('export').onclick=()=>task(async()=>{
+ const file=await api('export'),a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([file.params],{type:'text/plain'}));a.download=id.replace('/','-')+'.param';a.click();URL.revokeObjectURL(a.href)
+})
+$('import').onchange=()=>task(async()=>{
+ const file=$('import').files[0];$('import').value='';if(!file||!await ask('Update saved defaults from this file? No controller writes.'))return
+ const result=await api('import',{params:await file.text()});$('import').value='';await refresh();return result
+})
+for(const action of ['retryUpload','undoUpload'])$(action).onclick=()=>task(async()=>{
+ id=state.pending;await refresh()
+ const undo=action==='undoUpload'
+ const changes=await api(undo?'undo_diff':'diff')
+ if(!await review(changes,undo))return
+ const result=await api(undo?'undo':'activate',{changes});await refresh();return result
+})
+%%network%%
+%%terminal%%
+</script></html>

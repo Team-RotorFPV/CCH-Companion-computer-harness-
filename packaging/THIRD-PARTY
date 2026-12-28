@@ -1,0 +1,18 @@
+MAVLink Router, https://github.com/mavlink-router/mavlink-router
+Upstream revision 5e38c7a32391a1ba75cde05c61825257ad617411
+Copyright (C) 2016 Intel Corporation and contributors
+Apache License 2.0, see router-LICENSE.
+Built using MAVLink c_library_v2 052b8579f8aeb941f34cc9896af22cf1f38939b9
+https://github.com/mavlink/c_library_v2
+
+ArduCopter 4.7.3 and 4.6.3 parameter metadata, copyright ArduPilot contributors
+https://github.com/ArduPilot/ardupilot/tree/d9c5097c3d8333435712ffed86bca8ce00c4bb46
+https://github.com/ArduPilot/ardupilot/tree/Copter-4.6.3
+GPL version 3 or later, see ArduPilot-COPYING.txt.
+Rotor's packaging/parameters.py extracts fields, adds Copter mode flags
+from AP_Vehicle.cpp, supplements missing simulation descriptions from
+libraries/SITL, and creates the compressed guide and read-only list.
+
+@xterm/xterm 6.0.0 and @xterm/addon-fit 0.11.0
+https://github.com/xtermjs/xterm.js
+MIT license. See xterm-LICENSE and addon-fit-LICENSE.

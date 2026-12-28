@@ -1,0 +1,9 @@
+[Unit]
+Description=Rotor restricted host requests
+[Socket]
+ListenStream=/run/rotor-host.sock
+SocketMode=0660
+SocketGroup=rotor-svc
+Accept=yes
+[Install]
+WantedBy=sockets.target
